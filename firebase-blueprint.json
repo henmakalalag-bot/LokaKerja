@@ -1,0 +1,328 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Data profil pribadi pengguna yang terisolasi dari pengguna lain.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "department": { "type": "string", "enum": ["Produk", "Rekayasa", "Pemasaran", "Keuangan", "Operasional", "SDM"] },
+        "role": { "type": "string", "enum": ["member"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "department", "role", "theme", "createdAt", "updatedAt"]
+    },
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Profil publik non-PII anggota tim untuk kolaborasi lintas departemen.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "department": { "type": "string", "enum": ["Produk", "Rekayasa", "Pemasaran", "Keuangan", "Operasional", "SDM"] },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "color": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "department", "initials", "color", "updatedAt"]
+    },
+    "Document": {
+      "title": "Document",
+      "description": "Dokumen kolaboratif Word, Excel, atau PowerPoint dengan integrasi Google Drive.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "type": { "type": "string", "enum": ["word", "excel", "powerpoint", "cad"] },
+        "department": { "type": "string", "enum": ["Produk", "Rekayasa", "Pemasaran", "Keuangan", "Operasional", "SDM"] },
+        "visibility": { "type": "string", "enum": ["team", "private"] },
+        "driveFileId": { "type": "string", "maxLength": 256 },
+        "driveName": { "type": "string", "maxLength": 180 },
+        "wordHtml": { "type": "string", "maxLength": 120000 },
+        "workbookData": { "type": "object" },
+        "slidesData": { "type": "object" },
+        "cadData": { "type": "object" },
+        "lastEditedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastEditedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "version": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "title", "type", "department", "visibility", "lastEditedBy", "lastEditedByName", "version", "createdAt", "updatedAt"]
+    },
+    "DocumentComment": {
+      "title": "DocumentComment",
+      "description": "Komentar diskusi kontekstual pada sebuah dokumen.",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "sectionRef": { "type": "string", "maxLength": 120 },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docId", "authorId", "authorName", "authorInitials", "body", "resolved", "createdAt", "updatedAt"]
+    },
+    "DocumentVersion": {
+      "title": "DocumentVersion",
+      "description": "Cuplikan riwayat versi dokumen untuk pemulihan.",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "versionNumber": { "type": "number" },
+        "wordHtml": { "type": "string", "maxLength": 120000 },
+        "workbookData": { "type": "object" },
+        "slidesData": { "type": "object" },
+        "cadData": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docId", "authorId", "authorName", "label", "versionNumber", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Tugas proyek terintegrasi dengan pelacakan waktu dan penautan dokumen.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assigneeId": { "type": "string", "maxLength": 128 },
+        "assigneeName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "department": { "type": "string", "enum": ["Produk", "Rekayasa", "Pemasaran", "Keuangan", "Operasional", "SDM"] },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "review", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "visibility": { "type": "string", "enum": ["team", "private"] },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "linkedDocId": { "type": "string", "maxLength": 128 },
+        "linkedDocTitle": { "type": "string", "maxLength": 180 },
+        "estimatedMinutes": { "type": "number" },
+        "loggedMinutes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "department", "status", "priority", "visibility", "estimatedMinutes", "loggedMinutes", "createdAt", "updatedAt"]
+    },
+    "TimeEntry": {
+      "title": "TimeEntry",
+      "description": "Catatan pelacakan waktu kerja pengguna pada tugas dan departemen.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "taskId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "taskTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "department": { "type": "string", "enum": ["Produk", "Rekayasa", "Pemasaran", "Keuangan", "Operasional", "SDM"] },
+        "visibility": { "type": "string", "enum": ["team", "private"] },
+        "minutes": { "type": "number" },
+        "note": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "userName", "taskId", "taskTitle", "department", "visibility", "minutes", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Notifikasi otomatis terkait tugas, tenggat, dokumen, dan sinkronisasi Drive.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["task", "comment", "doc", "drive", "deadline", "sync"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "maxLength": 600 },
+        "linkType": { "type": "string", "enum": ["doc", "task", "drive", "analytics", "chat", "attendance"] },
+        "linkId": { "type": "string", "maxLength": 128 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "type", "title", "body", "read", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Pesan obrolan kolaborasi tim per departemen.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "senderColor": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "department": { "type": "string", "enum": ["Umum", "Produk", "Rekayasa", "Pemasaran", "Keuangan", "Operasional", "SDM"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "senderInitials", "senderColor", "department", "body", "createdAt"]
+    },
+    "DocumentEvidence": {
+      "title": "DocumentEvidence",
+      "description": "Dokumentasi foto, video, rekaman layar, tautan video, atau catatan lapangan yang disimpan instan sesuai file terkait.",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorInitials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "kind": { "type": "string", "enum": ["photo", "video", "note", "video_link"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "sectionRef": { "type": "string", "maxLength": 120 },
+        "workflowStage": { "type": "string", "enum": ["draft", "verified", "included"] },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "durationSec": { "type": "number" },
+        "fileSizeBytes": { "type": "number" },
+        "posterDataUrl": { "type": "string", "maxLength": 80000 },
+        "mediaDataUrl": { "type": "string", "maxLength": 350000 },
+        "driveFileId": { "type": "string", "maxLength": 256 },
+        "driveUrl": { "type": "string", "maxLength": 1000 },
+        "externalUrl": { "type": "string", "maxLength": 1000 },
+        "hasLocalBlob": { "type": "boolean" },
+        "includedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docId", "authorId", "authorName", "authorInitials", "kind", "title", "workflowStage", "hasLocalBlob", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Daftar karyawan manual untuk disinkronkan bersama akun tim di absensi.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "department": { "type": "string", "enum": ["Produk", "Rekayasa", "Pemasaran", "Keuangan", "Operasional", "SDM"] },
+        "workGroup": { "type": "string", "enum": ["office", "field"] },
+        "position": { "type": "string", "maxLength": 80 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "color": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "department", "workGroup", "initials", "color", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Catatan absensi harian per karyawan.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "department": { "type": "string", "enum": ["Produk", "Rekayasa", "Pemasaran", "Keuangan", "Operasional", "SDM"] },
+        "workGroup": { "type": "string", "enum": ["office", "field"] },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["present", "late", "permission", "sick"] },
+        "checkInAt": { "type": "number" },
+        "checkOutAt": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "recordedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeId", "employeeName", "department", "workGroup", "date", "status", "recordedByUid", "recordedByName", "createdAt", "updatedAt"]
+    },
+    "TeamRole": {
+      "title": "TeamRole",
+      "description": "Pengaturan kelompok kerja (kantor/lapangan) dan peran Tim Administrasi yang dikelola admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "workGroup": { "type": "string", "enum": ["office", "field"] },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "workGroup", "role", "updatedByUid", "updatedAt"]
+    },
+    "AllowedEmail": {
+      "title": "AllowedEmail",
+      "description": "Daftar alamat email yang didaftarkan admin agar diizinkan mengakses aplikasi LokaKerja.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 254, "pattern": "^[^/\\s@]+@[^/\\s@]+\\.[^/\\s@]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "workGroup": { "type": "string", "enum": ["office", "field"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "addedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "addedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "workGroup", "active", "addedByUid", "addedByName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Profil pribadi terisolasi PII per pengguna."
+    },
+    "/users_public/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Profil publik non-PII anggota tim."
+    },
+    "/documents/{docId}": {
+      "schema": { "$ref": "#/entities/Document" },
+      "description": "Dokumen Office kolaboratif."
+    },
+    "/documents/{docId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/DocumentComment" },
+      "description": "Komentar pada dokumen."
+    },
+    "/documents/{docId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/DocumentVersion" },
+      "description": "Riwayat versi dokumen."
+    },
+    "/documents/{docId}/evidence/{evidenceId}": {
+      "schema": { "$ref": "#/entities/DocumentEvidence" },
+      "description": "Dokumentasi foto, video, dan catatan alur kerja laporan yang terhubung instan ke dokumen."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Tugas terintegrasi lintas departemen."
+    },
+    "/timeEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/TimeEntry" },
+      "description": "Log pelacakan waktu kerja."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Notifikasi otomatis pribadi."
+    },
+    "/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Pesan obrolan departemen."
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Daftar karyawan manual untuk sinkronisasi absensi."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Catatan absensi harian per karyawan."
+    },
+    "/team_roles/{userId}": {
+      "schema": { "$ref": "#/entities/TeamRole" },
+      "description": "Pengaturan peran Tim Administrasi dan kelompok kerja kantor/lapangan."
+    },
+    "/allowed_emails/{emailId}": {
+      "schema": { "$ref": "#/entities/AllowedEmail" },
+      "description": "Daftar alamat email terdaftar yang diizinkan mengakses aplikasi."
+    }
+  }
+}

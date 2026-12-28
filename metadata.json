@@ -1,0 +1,6 @@
+{
+  "name": "LokaKerja",
+  "description": "Ruang kerja kolaborasi tim lintas departemen dengan editor Word, Excel, dan PowerPoint real-time, integrasi Google Drive, manajemen tugas, pelacakan waktu, notifikasi otomatis, analitik produktivitas, mode gelap, dan sinkronisasi offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

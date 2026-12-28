@@ -1,0 +1,365 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isValidDepartment(dept) {
+      return dept in ['Produk', 'Rekayasa', 'Pemasaran', 'Keuangan', 'Operasional', 'SDM'];
+    }
+    function isValidChatDepartment(dept) {
+      return dept in ['Umum', 'Produk', 'Rekayasa', 'Pemasaran', 'Keuangan', 'Operasional', 'SDM'];
+    }
+    function isValidDocType(t) {
+      return t in ['word', 'excel', 'powerpoint'];
+    }
+    function isValidVisibility(v) {
+      return v in ['team', 'private'];
+    }
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+    function isOptionalMap(data, key) {
+      return !(key in data) || (data[key] is map && data[key].keys().size() <= 100);
+    }
+
+    // Validation blueprints
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'department', 'role', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'department', 'role', 'theme', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && isOptionalString(data, 'photoURL', 1000)
+        && isValidDepartment(data.department)
+        && data.role == 'member'
+        && data.theme in ['light', 'dark']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'department', 'initials', 'color', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'department', 'initials', 'color', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && isOptionalString(data, 'photoURL', 1000)
+        && isValidDepartment(data.department)
+        && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4
+        && data.color is string && data.color.size() >= 4 && data.color.size() <= 20
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasAll(['ownerId', 'ownerName', 'title', 'type', 'department', 'visibility', 'lastEditedBy', 'lastEditedByName', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'ownerName', 'title', 'type', 'department', 'visibility', 'driveFileId', 'driveName', 'wordHtml', 'workbookData', 'slidesData', 'lastEditedBy', 'lastEditedByName', 'version', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && isValidDocType(data.type)
+        && isValidDepartment(data.department)
+        && isValidVisibility(data.visibility)
+        && isOptionalString(data, 'driveFileId', 256)
+        && isOptionalString(data, 'driveName', 180)
+        && isOptionalString(data, 'wordHtml', 120000)
+        && isOptionalMap(data, 'workbookData')
+        && isOptionalMap(data, 'slidesData')
+        && isValidId(data.lastEditedBy)
+        && data.lastEditedBy == request.auth.uid
+        && data.lastEditedByName is string && data.lastEditedByName.size() >= 1 && data.lastEditedByName.size() <= 120
+        && data.version is number && data.version >= 1 && data.version <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data, docId) {
+      return data.keys().hasAll(['docId', 'authorId', 'authorName', 'authorInitials', 'body', 'resolved', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['docId', 'authorId', 'authorName', 'authorInitials', 'body', 'sectionRef', 'resolved', 'createdAt', 'updatedAt'])
+        && isValidId(data.docId)
+        && data.docId == docId
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.authorInitials is string && data.authorInitials.size() >= 1 && data.authorInitials.size() <= 4
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && isOptionalString(data, 'sectionRef', 120)
+        && data.resolved is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVersion(data, docId) {
+      return data.keys().hasAll(['docId', 'authorId', 'authorName', 'label', 'versionNumber', 'createdAt'])
+        && data.keys().hasOnly(['docId', 'authorId', 'authorName', 'label', 'summary', 'versionNumber', 'wordHtml', 'workbookData', 'slidesData', 'createdAt'])
+        && isValidId(data.docId)
+        && data.docId == docId
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 120
+        && isOptionalString(data, 'summary', 500)
+        && data.versionNumber is number && data.versionNumber >= 1 && data.versionNumber <= 100000
+        && isOptionalString(data, 'wordHtml', 120000)
+        && isOptionalMap(data, 'workbookData')
+        && isOptionalMap(data, 'slidesData')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'department', 'status', 'priority', 'visibility', 'estimatedMinutes', 'loggedMinutes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'assigneeId', 'assigneeName', 'title', 'description', 'department', 'status', 'priority', 'visibility', 'dueDate', 'linkedDocId', 'linkedDocTitle', 'estimatedMinutes', 'loggedMinutes', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isOptionalString(data, 'assigneeId', 128)
+        && isOptionalString(data, 'assigneeName', 120)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && isOptionalString(data, 'description', 3000)
+        && isValidDepartment(data.department)
+        && data.status in ['todo', 'in_progress', 'review', 'done']
+        && data.priority in ['low', 'medium', 'high', 'urgent']
+        && isValidVisibility(data.visibility)
+        && isOptionalString(data, 'dueDate', 40)
+        && isOptionalString(data, 'linkedDocId', 128)
+        && isOptionalString(data, 'linkedDocTitle', 180)
+        && data.estimatedMinutes is number && data.estimatedMinutes >= 0 && data.estimatedMinutes <= 100000
+        && data.loggedMinutes is number && data.loggedMinutes >= 0 && data.loggedMinutes <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTimeEntry(data) {
+      return data.keys().hasAll(['ownerId', 'userName', 'taskId', 'taskTitle', 'department', 'visibility', 'minutes', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'userName', 'taskId', 'taskTitle', 'department', 'visibility', 'minutes', 'note', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && isValidId(data.taskId)
+        && data.taskTitle is string && data.taskTitle.size() >= 1 && data.taskTitle.size() <= 180
+        && isValidDepartment(data.department)
+        && isValidVisibility(data.visibility)
+        && data.minutes is number && data.minutes > 0 && data.minutes <= 1440
+        && isOptionalString(data, 'note', 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['recipientId', 'type', 'title', 'body', 'read', 'createdAt'])
+        && data.keys().hasOnly(['recipientId', 'actorName', 'type', 'title', 'body', 'linkType', 'linkId', 'read', 'createdAt'])
+        && isValidId(data.recipientId)
+        && isOptionalString(data, 'actorName', 120)
+        && data.type in ['task', 'comment', 'doc', 'drive', 'deadline', 'sync']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 600
+        && (!( 'linkType' in data ) || data.linkType in ['doc', 'task', 'drive', 'analytics', 'chat'])
+        && isOptionalString(data, 'linkId', 128)
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'senderInitials', 'senderColor', 'department', 'body', 'createdAt'])
+        && data.keys().hasOnly(['senderId', 'senderName', 'senderInitials', 'senderColor', 'department', 'body', 'createdAt'])
+        && isValidId(data.senderId)
+        && data.senderId == request.auth.uid
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.senderInitials is string && data.senderInitials.size() >= 1 && data.senderInitials.size() <= 4
+        && data.senderColor is string && data.senderColor.size() >= 4 && data.senderColor.size() <= 20
+        && isValidChatDepartment(data.department)
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function canAccessParentDoc(docId) {
+      return exists(/databases/$(database)/documents/documents/$(docId))
+        && (
+          get(/databases/$(database)/documents/documents/$(docId)).data.visibility == 'team'
+          || get(/databases/$(database)/documents/documents/$(docId)).data.ownerId == request.auth.uid
+        );
+    }
+
+    // 1. Private user profile (PII isolated)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && userId == request.auth.uid
+        && isValidUserPrivate(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && userId == request.auth.uid
+        && isValidUserPrivate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'department', 'theme', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Public non-PII team profiles
+    match /users_public/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.uid is string;
+      allow create: if isVerified() && isValidId(userId) && userId == request.auth.uid
+        && isValidUserPublic(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && userId == request.auth.uid
+        && isValidUserPublic(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'department', 'initials', 'color', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 3. Collaborative Office documents
+    match /documents/{docId} {
+      allow get: if isSignedIn() && isValidId(docId)
+        && (existing().visibility == 'team' || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.visibility == 'team' || resource.data.ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(docId)
+        && isValidDocument(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(docId)
+        && isValidDocument(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().type == existing().type
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner full edit
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'department', 'visibility', 'driveFileId', 'driveName', 'wordHtml', 'workbookData', 'slidesData', 'lastEditedBy', 'lastEditedByName', 'version', 'updatedAt']))
+          // Tier 2: Team collaborator content edit
+          || (existing().visibility == 'team'
+            && incoming().visibility == existing().visibility
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'wordHtml', 'workbookData', 'slidesData', 'lastEditedBy', 'lastEditedByName', 'version', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(docId) && existing().ownerId == request.auth.uid;
+
+      // Comments subcollection
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(docId) && isValidId(commentId) && canAccessParentDoc(docId);
+        allow list: if isSignedIn() && isValidId(docId) && canAccessParentDoc(docId);
+        allow create: if isVerified() && isValidId(docId) && isValidId(commentId)
+          && isValidComment(incoming(), docId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && canAccessParentDoc(docId);
+        allow update: if isVerified() && isValidId(docId) && isValidId(commentId)
+          && isValidComment(incoming(), docId)
+          && incoming().docId == existing().docId
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && canAccessParentDoc(docId)
+          && (
+            (existing().authorId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['body', 'resolved', 'updatedAt']))
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['resolved', 'updatedAt']))
+          );
+        allow delete: if isVerified() && isValidId(docId) && isValidId(commentId)
+          && existing().authorId == request.auth.uid
+          && canAccessParentDoc(docId);
+      }
+
+      // Version history subcollection
+      match /versions/{versionId} {
+        allow get: if isSignedIn() && isValidId(docId) && isValidId(versionId) && canAccessParentDoc(docId);
+        allow list: if isSignedIn() && isValidId(docId) && canAccessParentDoc(docId);
+        allow create: if isVerified() && isValidId(docId) && isValidId(versionId)
+          && isValidVersion(incoming(), docId)
+          && incoming().createdAt == request.time
+          && canAccessParentDoc(docId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(docId) && isValidId(versionId)
+          && existing().authorId == request.auth.uid
+          && canAccessParentDoc(docId);
+      }
+    }
+
+    // 4. Integrated tasks
+    match /tasks/{taskId} {
+      allow get: if isSignedIn() && isValidId(taskId)
+        && (existing().visibility == 'team' || existing().ownerId == request.auth.uid || existing().assigneeId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.visibility == 'team' || resource.data.ownerId == request.auth.uid || resource.data.assigneeId == request.auth.uid);
+      allow create: if isVerified() && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner full edit
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['assigneeId', 'assigneeName', 'title', 'description', 'department', 'status', 'priority', 'visibility', 'dueDate', 'linkedDocId', 'linkedDocTitle', 'estimatedMinutes', 'loggedMinutes', 'updatedAt']))
+          // Tier 2: Collaborator/assignee status and time update
+          || ((existing().visibility == 'team' || existing().assigneeId == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'loggedMinutes', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(taskId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 5. Time tracking entries
+    match /timeEntries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId)
+        && (existing().visibility == 'team' || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.visibility == 'team' || resource.data.ownerId == request.auth.uid);
+      allow create: if isVerified() && isValidId(entryId)
+        && isValidTimeEntry(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/tasks/$(incoming().taskId));
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(entryId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 6. Automated notifications (strictly recipient-scoped)
+    match /notifications/{notifId} {
+      allow get: if isSignedIn() && isValidId(notifId) && existing().recipientId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+      allow create: if isVerified() && isValidId(notifId)
+        && isValidNotification(incoming())
+        && incoming().recipientId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(notifId)
+        && isValidNotification(incoming())
+        && existing().recipientId == request.auth.uid
+        && incoming().recipientId == existing().recipientId
+        && incoming().type == existing().type
+        && incoming().title == existing().title
+        && incoming().body == existing().body
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isVerified() && isValidId(notifId) && existing().recipientId == request.auth.uid;
+    }
+
+    // 7. Department chat messages
+    match /messages/{msgId} {
+      allow get: if isSignedIn() && isValidId(msgId);
+      allow list: if isSignedIn() && resource.data.department in ['Umum', 'Produk', 'Rekayasa', 'Pemasaran', 'Keuangan', 'Operasional', 'SDM'];
+      allow create: if isVerified() && isValidId(msgId)
+        && isValidChatMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(msgId) && existing().senderId == request.auth.uid;
+    }
+  }
+}
